@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Para Mary Esther</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Great+Vibes&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0; padding: 0;
+            background-color: #000000; /* COLOR DE FONDO */
+            overflow: hidden;
+            height: 100vh;
+            font-family: 'Great Vibes', cursive;
+            touch-action: none;
+        }
+
+        /* --- SOBRE DE LA CARTA --- */
+        #envelope-wrapper {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 100;
+            cursor: pointer;
+            text-align: center;
+            transition: all 1s ease;
+        }
+
+        .envelope {
+            width: 300px; height: 200px;
+            background: #700000; /* COLOR DEL SOBRE */
+            position: relative;
+            border-radius: 5px;
+            box-shadow: 0 10px 30px rgba(0,0,0,1);
+        }
+
+        .envelope::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-top: 110px solid #900000; /* COLOR SOLAPA */
+            transition: transform 0.8s ease;
+            transform-origin: top;
+            z-index: 2;
+        }
+
+        .envelope.open::before { transform: rotateX(180deg); }
+
+        .letter-tag {
+            position: absolute;
+            width: 100%; bottom: 20px;
+            color: #ccc; font-size: 1.8rem;
+            text-shadow: 2px 2px 5px rgba(0,0,0,1);
+            z-index: 3;
+        }
+
+        /* --- CONTENEDOR DE TEXTO --- */
+        #text-container {
+            position: absolute;
+            top: 15%; left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 10;
+            pointer-events: none;
+            width: 100%;
+            display: none;
+        }
+
+        /* EDITAR TAMAÑO Y COLOR DE TEXTO AQUÍ */
+        h1 { font-size: 3.5rem; color: #b0c4de; margin: 0; text-shadow: 0 0 15px #4682b4; opacity: 0; transition: opacity 1s; }
+        h2 { font-size: 5.5rem; margin: 0; background: linear-gradient(to bottom, #87ceeb, #4169e1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; opacity: 0; transition: opacity 1s 0.5s; }
+        
+        #signature {
+            position: absolute; bottom: 20px; right: 20px;
+            color: rgba(176, 196, 222, 0.4); font-family: 'Dancing Script', cursive;
+            font-size: 1.5rem; display: none; opacity: 0; transition: opacity 2s;
+        }
+
+        canvas { display: block; opacity: 0; transition: opacity 2s; }
+
+        /* AJUSTES PARA CELULARES */
+        @media (max-width: 768px) {
+            h1 { font-size: 2.2rem; } h2 { font-size: 3.8rem; }
+            .envelope { width: 250px; height: 160px; }
+            .envelope::before { border-left-width: 125px; border-right-width: 125px; }
+        }
+
+        .visible { opacity: 1 !important; }
+    </style>
+</head>
+<body>
+
+    <audio id="musica" loop playsinline>
+        <source src="M.mp3" type="audio/mp3">
+    </audio>
+
+    <div id="envelope-wrapper" onclick="abrirCarta()">
+        <div class="envelope" id="envelope">
+            <div class="letter-tag">Para: Mary Esther</div>
+        </div>
+        <p style="color: #666; font-family: sans-serif; margin-top: 15px;">(Presiona para abrir)</p>
+    </div>
+
+    <div id="text-container">
+        <h1 id="t1">Feliz Cumpleaños</h1>
+        <h2 id="t2">Mary Esther</h2>
+    </div>
+
+    <div id="signature">Atte: Rodrigo</div>
+
+    <canvas id="scene"></canvas>
+
+    <script>
+        const canvas = document.getElementById('scene');
+        const ctx = canvas.getContext('2d');
+        const audio = document.getElementById('musica');
+        
+        let width, height, PARTICLE_COUNT;
+        const PARTICLES = [];
+        let angleX = -0.15, angleY = 0;
+        let isDragging = false, lastX = 0, lastY = 0;
+        let targets = [];
+
+        function init() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            // 5. CANTIDAD DE PARTÍCULAS (Aumentar para más definición)
+            PARTICLE_COUNT = width < 768 ? 5000 : 9000; 
+        }
+        window.addEventListener('resize', init);
+        init();
+
+        // --- GENERADORES DE FIGURAS ---
+
+        function getSaturnPoint(i) {
+            const isPlanet = i < (PARTICLE_COUNT * 0.4);
+            let x, y, z, r, g, b;
+            // 6. EDITAR TAMAÑO SATURNO (1.8 es grande)
+            const scaleFactor = width < 768 ? 1.2 : 1.8; 
+
+            if (isPlanet) {
+                const radius = 120 * scaleFactor;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos((Math.random() * 2) - 1);
+                x = radius * Math.sin(phi) * Math.cos(theta);
+                y = radius * Math.sin(phi) * Math.sin(theta);
+                z = radius * Math.cos(phi);
+                r = 140; g = 70; b = 40; // COLOR PLANETA
+            } else {
+                const angle = Math.random() * Math.PI * 2;
+                const dist = (160 + Math.random() * 180) * scaleFactor;
+                x = Math.cos(angle) * dist;
+                z = Math.sin(angle) * dist;
+                y = (Math.random() - 0.5) * 15;
+                r = 10; g = 30; b = 150; // COLOR ANILLOS
+            }
+            return { x, y, z, r, g, b };
+        }
+
+        function getHeartPoint(i) {
+            const t = Math.random() * Math.PI * 2;
+            let x = 16 * Math.pow(Math.sin(t), 3);
+            let y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+            // 7. EDITAR TAMAÑO CORAZÓN
+            const scale = width < 768 ? 15 : 24; 
+            x *= scale; y *= scale;
+            let z = (Math.random() - 0.5) * 120;
+            // COLOR CORAZÓN (Azul en este caso)
+            return { x, y, z, r: 20, g: 50, b: 180 };
+        }
+
+        function getBoxPoint(i) {
+            // 8. EDITAR TAMAÑO CAJA
+            const size = width < 768 ? 140 : 220; 
+            let x, y, z, r, g, b;
+            const face = Math.floor(Math.random() * 6);
+            let u = (Math.random() - 0.5) * 2 * size;
+            let v = (Math.random() - 0.5) * 2 * size;
+
+            if(face===0) { x=size; y=u; z=v; } 
+            else if(face===1) { x=-size; y=u; z=v; } 
+            else if(face===2) { y=size; x=u; z=v; } 
+            else if(face===3) { y=-size; x=u; z=v; } 
+            else if(face===4) { z=size; x=u; y=v; } 
+            else { z=-size; x=u; y=v; }
+
+            r = 250; g = 100; b = 200; // COLOR CAJA
+
+            let isLetter = false;
+            const letterSize = size * 0.7;
+            if (face === 0) { // Letra M
+                if (Math.abs(z) < letterSize && Math.abs(y) < letterSize) {
+                    const nz = z / letterSize, ny = y / letterSize;
+                    if (Math.abs(nz) > 0.7 || (ny < 0 && Math.abs(nz) < 0.2) || (ny < Math.abs(nz) && ny > -0.5)) isLetter = true;
+                }
+            }
+            if (face === 1) { // Letra E
+                if (Math.abs(z) < letterSize && Math.abs(y) < letterSize) {
+                    const nz = z / letterSize, ny = y / letterSize;
+                    if (nz < -0.6 || Math.abs(ny) > 0.7 || Math.abs(ny) < 0.1) isLetter = true;
+                }
+            }
+            if (isLetter) { r=100; g=150; b=255; }
+            if (Math.abs(u) < size*0.2 || Math.abs(v) < size*0.2) { r=10; g=20; b=100; } // COLOR LAZO
+
+            return { x, y, z, r, g, b };
+        }
+
+        class Particle {
+            constructor() {
+                this.x = (Math.random()-0.5) * width;
+                this.y = (Math.random()-0.5) * height;
+                this.z = (Math.random()-0.5) * 500;
+                this.r = 0; this.g = 0; this.b = 0;
+                this.size = Math.random() * 2 + 0.5;
+                // 9. VELOCIDAD DE FORMACIÓN (0.04 a 0.08 es rápido y fluido)
+                this.speed = 0.04 + Math.random() * 0.04; 
+            }
+            update(target) {
+                this.x += (target.x - this.x) * this.speed;
+                this.y += (target.y - this.y) * this.speed;
+                this.z += (target.z - this.z) * this.speed;
+                this.r += (target.r - this.r) * this.speed;
+                this.g += (target.g - this.g) * this.speed;
+                this.b += (target.b - this.b) * this.speed;
+            }
+            draw() {
+                let px = this.x, py = this.y, pz = this.z;
+                let ty = py * Math.cos(angleX) - pz * Math.sin(angleX);
+                let tz = py * Math.sin(angleX) + pz * Math.cos(angleX);
+                let tx = px * Math.cos(angleY) - tz * Math.sin(angleY);
+                tz = px * Math.sin(angleY) + tz * Math.cos(angleY);
+                
+                const scale = 800 / (800 + tz + 400);
+                if (scale > 0) {
+                    const x2d = tx * scale + width/2;
+                    const y2d = ty * scale + height/2;
+                    ctx.fillStyle = `rgb(${Math.floor(this.r)},${Math.floor(this.g)},${Math.floor(this.b)})`;
+                    ctx.beginPath();
+                    ctx.arc(x2d, y2d, this.size * scale, 0, 7);
+                    ctx.fill();
+                }
+            }
+        }
+
+        function morphTo(shape) {
+            for(let i=0; i<PARTICLE_COUNT; i++) {
+                targets[i] = (shape === 'saturn') ? getSaturnPoint(i) : (shape === 'heart') ? getHeartPoint(i) : getBoxPoint(i);
+            }
+        }
+
+        function abrirCarta() {
+            document.getElementById('envelope').classList.add('open');
+            audio.currentTime = 15;
+            
+            audio.play().catch(() => {});
+            setTimeout(() => {
+                document.getElementById('envelope-wrapper').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('envelope-wrapper').style.display = 'none';
+                    document.getElementById('text-container').style.display = 'block';
+                    document.getElementById('signature').style.display = 'block';
+                    canvas.style.opacity = '1';
+                    iniciarAnimacion();
+                }, 1000);
+            }, 800);
+        }
+
+        function iniciarAnimacion() {
+            for(let i=0; i<PARTICLE_COUNT; i++) {
+                PARTICLES.push(new Particle());
+                targets.push(getSaturnPoint(i));
+            }
+
+            let step = 0;
+            // 10. TIEMPO ENTRE CAMBIO DE FIGURAS (8000 = 8 seg)
+            setInterval(() => {
+                step = (step + 1) % 3;
+                morphTo(step === 0 ? 'saturn' : step === 1 ? 'heart' : 'box');
+                if(step === 1) {
+                    document.getElementById('t1').classList.add('visible');
+                    document.getElementById('t2').classList.add('visible');
+                    document.getElementById('signature').classList.add('visible');
+                }
+            }, 8000);
+
+            function frame() {
+                ctx.fillStyle = 'rgba(0,0,0,0.15)';
+                ctx.fillRect(0,0,width,height);
+                ctx.globalCompositeOperation = 'lighter';
+                if(!isDragging) angleY += 0.003; 
+                PARTICLES.forEach((p, i) => {
+                    p.update(targets[i]);
+                    p.draw();
+                });
+                ctx.globalCompositeOperation = 'source-over';
+                requestAnimationFrame(frame);
+            }
+            frame();
+        }
+
+        // CONTROLES
+        const startDrag = (e) => { isDragging = true; lastX = e.clientX || e.touches[0].clientX; lastY = e.clientY || e.touches[0].clientY; };
+        const stopDrag = () => isDragging = false;
+        const moveDrag = (e) => {
+            if(!isDragging) return;
+            let x = e.clientX || e.touches[0].clientX;
+            let y = e.clientY || e.touches[0].clientY;
+            angleY += (x - lastX) * 0.005;
+            angleX -= (y - lastY) * 0.005;
+            lastX = x; lastY = y;
+        };
+        canvas.addEventListener('mousedown', startDrag);
+        canvas.addEventListener('touchstart', startDrag);
+        window.addEventListener('mouseup', stopDrag);
+        window.addEventListener('touchend', stopDrag);
+        window.addEventListener('mousemove', moveDrag);
+        window.addEventListener('touchmove', moveDrag);
+    </script>
+</body>
+</html>
